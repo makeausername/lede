@@ -1,22 +1,16 @@
-name: HKC N60 Pro Firmware
+name: HKC Cudy TR3000 256MB Firmware
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - master
-      - codex/minimal-ssr-n60
-    paths:
-      - ".github/workflows/openwrt-ci.yml"
-      - "configs/hkc-n60-pro.config"
-      - "custom/**"
-      - "target/linux/mediatek/dts/mt7986a-netcore-n60-pro.dts"
+      - codex/cudy-tr3000-256mb
 
 permissions:
   contents: read
 
 concurrency:
-  group: hkc-n60-pro-${{ github.ref }}
+  group: hkc-cudy-tr3000-256mb-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -234,7 +228,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp configs/hkc-n60-pro.config .config
+          python3 scripts/test-hkc-tr3000.py
+          cp configs/hkc-cudy-tr3000-256mb.config .config
           make defconfig
 
           require_config() {
@@ -250,7 +245,7 @@ jobs:
             fi
           }
 
-          require_config 'CONFIG_TARGET_mediatek_filogic_DEVICE_netcore_n60-pro=y'
+          require_config 'CONFIG_TARGET_mediatek_filogic_DEVICE_cudy_tr3000-v1-256mb=y'
           require_config 'CONFIG_PACKAGE_luci-app-ssr-plus=y'
           require_config 'CONFIG_PACKAGE_luci-app-ssr-plus_Iptables_Transparent_Proxy=y'
           require_config 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Xray=y'
@@ -272,7 +267,7 @@ jobs:
           reject_config 'CONFIG_PACKAGE_luci-app-upnp=y'
           reject_config 'CONFIG_PACKAGE_kmod-tcp-bbr=y'
 
-          ./scripts/diffconfig.sh | tee hkc-n60-pro.diffconfig
+          ./scripts/diffconfig.sh | tee hkc-cudy-tr3000-256mb.diffconfig
 
       - name: Download source packages
         shell: bash
@@ -297,9 +292,9 @@ jobs:
           set -euo pipefail
           target_dir='bin/targets/mediatek/filogic'
           firmware="$(find "$target_dir" -maxdepth 1 -type f \
-            -name '*netcore_n60-pro*sysupgrade.bin' -print -quit)"
+            -name '*cudy_tr3000-v1-256mb*sysupgrade.bin' -print -quit)"
           manifest="$(find "$target_dir" -maxdepth 1 -type f \
-            -name '*netcore_n60-pro*.manifest' -print -quit)"
+            -name '*cudy_tr3000-v1-256mb*.manifest' -print -quit)"
           test -n "$firmware"
           test -n "$manifest"
 
@@ -397,7 +392,10 @@ jobs:
           ! grep -Fq '<footer' "$argon_footer"
           ! grep -Fq 'Powered by' "$argon_footer"
 
-          sha256sum "$firmware" | tee "$target_dir/HKC-N60-PRO-SHA256SUMS"
+          python3 scripts/verify-hkc-tr3000.py "$firmware" \
+            --fwtool staging_dir/host/bin/fwtool \
+            --report "$target_dir/HKC-CUDY-TR3000-256MB-validation.json"
+          sha256sum "$firmware" | tee "$target_dir/HKC-CUDY-TR3000-256MB-SHA256SUMS"
 
       - name: Prepare release candidate artifact
         shell: bash
@@ -406,18 +404,20 @@ jobs:
           mkdir -p artifact
           target_dir='bin/targets/mediatek/filogic'
           find "$target_dir" -maxdepth 1 -type f \
-            \( -name '*netcore_n60-pro*' \
-               -o -name 'HKC-N60-PRO-SHA256SUMS' \
+            \( -name '*cudy_tr3000-v1-256mb*' \
+               -o -name 'HKC-CUDY-TR3000-256MB-SHA256SUMS' \
+               -o -name 'HKC-CUDY-TR3000-256MB-validation.json' \
                -o -name 'profiles.json' \
                -o -name 'sha256sums' \) \
             -exec cp -v {} artifact/ \;
-          cp -v hkc-n60-pro.diffconfig artifact/
+          cp -v hkc-cudy-tr3000-256mb.diffconfig artifact/
+          cp -v custom/hkc-cudy-tr3000-256mb.txt artifact/README-TR3000-256MB.txt
           test -n "$(find artifact -maxdepth 1 -type f -name '*sysupgrade.bin' -print -quit)"
 
-      - name: Upload HKC N60 Pro firmware
+      - name: Upload HKC Cudy TR3000 256MB firmware
         uses: actions/upload-artifact@v4
         with:
-          name: HKC-N60-PRO-${{ github.run_number }}-${{ github.sha }}
+          name: HKC-CUDY-TR3000-256MB-${{ github.run_number }}-${{ github.sha }}
           path: artifact/
           if-no-files-found: error
           retention-days: 7

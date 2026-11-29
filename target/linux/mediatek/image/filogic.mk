@@ -467,6 +467,25 @@ define Device/cudy_tr3000-256mb-v1
 endef
 TARGET_DEVICES += cudy_tr3000-256mb-v1
 
+define Device/cudy_tr3000-v1-256mb
+  DEVICE_VENDOR := Cudy
+  DEVICE_MODEL := TR3000
+  DEVICE_VARIANT := v1 256MB (HKC QWRT migration)
+  DEVICE_DTS := mt7981b-cudy-tr3000-v1-256mb
+  DEVICE_DTS_DIR := ../dts
+  SUPPORTED_DEVICES := cudy,tr3000-v1-256mb cudy,tr3000-256mb-v1 R103
+  UBINIZE_OPTS := -E 5
+  BLOCKSIZE := 128k
+  PAGESIZE := 2048
+  IMAGE_SIZE := 235520k
+  KERNEL_IN_UBI := 1
+  # Legacy LuCI tests with SAVE_CONFIG=1 even when Keep settings is unchecked.
+  # Keep compat 1.0 so that upload works; first migration must use -n.
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata | check-size
+  DEVICE_PACKAGES := kmod-usb3 kmod-mt7981-firmware mt7981-wo-firmware
+endef
+TARGET_DEVICES += cudy_tr3000-v1-256mb
+
 define Device/cudy_tr3000-mod
   DEVICE_VENDOR := Cudy
   DEVICE_MODEL := TR3000

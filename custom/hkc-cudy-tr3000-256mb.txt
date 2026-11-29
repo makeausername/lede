@@ -1,0 +1,30 @@
+HKC Cudy TR3000 v1 256MB — QWRT 后台升级候选固件
+
+仅适用于检查确认的 Cudy TR3000 v1 256MB 原分区布局：
+当前 board_name：cudy,tr3000-v1-256mb
+ubi：起始 0x5c0000，长度 0xe600000（230MiB）。
+不适用于 TR3000 128MB、U-Boot mod、WR3000 或任何其他型号。
+
+首次从当前 QWRT R25.8.8 迁移：
+1. 先保存旧固件配置、各分区备份和可用的恢复材料。
+2. 建议用网线连接 LAN 口；不要把无线链路作为唯一管理连接。
+3. 当前后台 → 系统 → 备份/升级（Backup / Flash Firmware）。
+4. 在“刷写新固件”区域，取消“保留配置 / Keep settings”。
+5. 选择此包中的 *cudy_tr3000-v1-256mb-squashfs-sysupgrade.bin。
+6. 上传后先查看校验确认页，核对 SHA256 和设备型号。
+7. 实际刷写须在成品校验及恢复准备完成后操作，不要断电。
+
+当前后台上传检查固定使用 sysupgrade -T，即使用户取消保留配置也一样。
+所以镜像元数据维持 compat 1.0；这不代表旧配置可直接兼容。
+当前无线是 mt_dbdc 私有驱动，新镜像是 mt76。首次迁移必须取消保留配置，
+不要直接恢复旧 wireless 或整份旧配置备份。节点设置也需单独核对后迁移。
+
+默认管理地址：192.168.8.1
+LAN：eth1（千兆）；WAN：eth0（2.5G PHY）
+无线：HKC / HKC-5G，密码由仓库已有 WIFI_PASSWORD Secret 注入。
+功能与后台沿用此仓库已验证的 HKC/SSR Plus/Argon 配置。
+镜像只携带 kernel/rootfs，不携带 BL2、FIP、Factory、bdinfo 或分区表更新。
+
+本包的 validation.json 是离线结构校验结果，不能替代实机启动及功能验收。
+是否已通过当前设备 sysupgrade -T 与后台上传校验，以单独的实机检查报告为准。
+本次没有执行或自动安排刷写、重启。

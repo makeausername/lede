@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+
+#include "mt7981b-cudy-tr3000-256mb-v1.dts"
+
+/* Keep the installed QWRT identity and sysupgrade tar directory together.
+ * This is the 256 MiB stock partition layout, never the 128 MiB or U-Boot mod.
+ */
+/ {
+	model = "Cudy TR3000 v1 256MB";
+	compatible = "cudy,tr3000-v1-256mb", "mediatek,mt7981";
+};
