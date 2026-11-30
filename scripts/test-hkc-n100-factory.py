@@ -110,7 +110,7 @@ exit 0
             tested_orders += 1
         ip.unlink()
         (root / 'sbin/ip.factory-original').rename(ip)
-        run('/bin/sh', '/etc/uci-defaults/zz-hkc-minimal-defaults')
+        run('/bin/sh', '-x', '/etc/uci-defaults/zz-hkc-minimal-defaults')
         run('/bin/sh', '/etc/uci-defaults/zz-hkc-lan-ipv4-only')
         def get(key):
             return run('/sbin/uci', '-q', 'get', key)
