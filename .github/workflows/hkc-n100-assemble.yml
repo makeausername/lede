@@ -36,7 +36,7 @@ jobs:
       - name: Install image qualification tools
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y squashfs-tools mtools dosfstools qemu-system-x86 ovmf
+          sudo apt-get install --no-install-recommends -y squashfs-tools mtools dosfstools qemu-system-x86 qemu-utils ovmf
 
       - name: Run regressions and assemble compatible ESP paths
         shell: bash
