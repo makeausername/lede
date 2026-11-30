@@ -145,7 +145,9 @@ def main():
     require(fwtool.is_file(), 'fwtool is required')
     run(fwtool, '-i', out / 'metadata.json', a.image.resolve())
     meta = json.loads((out / 'metadata.json').read_text())
-    require(meta.get('supported_devices') == [BOARD], 'Image metadata is not N100-specific')
+    require(meta.get('supported_devices') == [BOARD, 'default-string'], 'Wrong N100 / first-migration metadata')
+    require(meta.get('hkc_n100') == {'bios_family': 'BKHD1264NP124LV', 'nic_pci_id': '8086:125c',
+                                   'wan_pci': '0000:01:00.0'}, 'Missing dedicated hardware descriptor')
     boot = out / 'boot.fat'
     grub = run('mtype', '-i', boot, '::/boot/grub/grub.cfg').decode()
     require('root=PARTUUID=' + info['root_partuuid'] in grub, 'GRUB root PARTUUID mismatch')

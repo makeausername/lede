@@ -13,7 +13,10 @@ define Device/hkc_n100
   DEVICE_VENDOR := HKC
   DEVICE_MODEL := N100 4-port I226-V
   DEVICE_PACKAGES := kmod-igc kmod-fs-vfat intel-microcode irqbalance
-  SUPPORTED_DEVICES := hkc-n100-4port
+  # Current QWRT exposes only this generic ID. Retain it for the initial web
+  # migration; the installed firmware uses the hardware-verified HKC identity.
+  SUPPORTED_DEVICES := hkc-n100-4port default-string
+  IMAGE_METADATA := "hkc_n100":{"bios_family":"BKHD1264NP124LV","nic_pci_id":"8086:125c","wan_pci":"0000:01:00.0"}
   GRUB2_VARIANT := generic
   IMAGE/combined-efi.img.gz := grub-config efi | combined-hkc-n100 | grub-install efi | gzip | append-metadata
 endef
