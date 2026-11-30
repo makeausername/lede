@@ -166,6 +166,11 @@ def main():
     pe = struct.unpack_from('<I', loader, 60)[0]
     require(loader[pe:pe + 4] == b'PE\0\0' and struct.unpack_from('<H', loader, pe + 4)[0] == 0x8664,
             'UEFI loader is not x86-64')
+    kernel = run('mtype', '-i', boot, '::/boot/vmlinuz')
+    require(kernel[:2] == b'MZ', 'Kernel lacks EFI-stub PE header')
+    kernel_pe = struct.unpack_from('<I', kernel, 60)[0]
+    require(kernel[kernel_pe:kernel_pe + 4] == b'PE\0\0' and
+            struct.unpack_from('<H', kernel, kernel_pe + 4)[0] == 0x8664, 'Kernel EFI stub is not x86-64')
     for canonical, alias in (('/boot/vmlinuz', '/vmlinuz'),
                              ('/boot/grub/boot.img', '/grub/boot.img'),
                              ('/boot/grub/core.img', '/grub/core.img')):

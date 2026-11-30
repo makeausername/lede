@@ -45,7 +45,8 @@ def main():
         if a.kernel:
             assert a.root_partuuid, 'EFI-stub kernel test needs the root PARTUUID'
             command += ['-kernel', str(a.kernel.resolve()), '-append',
-                        'root=PARTUUID=' + a.root_partuuid + ' rootwait console=tty0 console=ttyS0,115200n8 noinitrd']
+                        'root=PARTUUID=' + a.root_partuuid +
+                        ' rootwait console=tty0 console=ttyS0,115200n8 noinitrd hkc_efi_stub_test=1']
         proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)
         chunks = queue.Queue()
@@ -71,7 +72,7 @@ def main():
                 if not activated and b'Please press Enter to activate this console' in captured:
                     proc.stdin.write(b'\n'); proc.stdin.flush(); activated = True
                 if not sent and re.search(rb'root@[^\r\n]{0,90}#', captured):
-                    proc.stdin.write(b"cat /proc/mounts; test -r /etc/openwrt_release && printf '\\nHKC_UEFI_ROOT_OK\\n'\n")
+                    proc.stdin.write(b"cat /proc/cmdline; cat /proc/mounts; test -r /etc/openwrt_release && printf '\\nHKC_UEFI_ROOT_OK\\n'\n")
                     proc.stdin.flush(); sent = True
                 if re.search(rb'(?m)^HKC_UEFI_ROOT_OK\r?$', captured):
                     success = True
@@ -89,6 +90,8 @@ def main():
         assert re.search(r' /rom squashfs ro[, ]', text), 'Packaged SquashFS root was not mounted'
         assert re.search(r' /overlay (?:f2fs|ext4) rw[, ]', text), 'Writable factory overlay was not mounted'
         assert not re.search(r'Kernel panic|not syncing|VFS: Unable to mount root', text), 'Kernel/root boot failure'
+        if a.kernel:
+            assert 'hkc_efi_stub_test=1' in text, 'Firmware fell back to the standard loader instead of EFI-stub handover'
         result = {'uefi_nvme_boot_passed': True, 'serial_root_shell_reached': True,
                   'squashfs_and_writable_overlay_mounted': True,
                   'host_network_access': False, 'source_disk_modified': False,
