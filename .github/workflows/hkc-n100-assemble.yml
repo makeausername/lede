@@ -46,7 +46,7 @@ jobs:
           mapfile -t images < <(find input -type f -name '*hkc_n100-squashfs-combined-efi.img.gz')
           test "${#images[@]}" = 1
           mkdir -p artifact
-          python3 scripts/assemble-hkc-n100-image.py --image "${images[0]}" \
+          sudo python3 scripts/assemble-hkc-n100-image.py --image "${images[0]}" \
             --output artifact/HKC-N100-4PORT-sysupgrade.img.gz --work-dir work \
             --compiled-source-commit "$COMPILED_SHA" --assembly-source-commit "$GITHUB_SHA" \
             --report artifact/N100-ASSEMBLY.json
