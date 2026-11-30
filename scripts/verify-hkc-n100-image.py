@@ -117,6 +117,7 @@ def main():
     p.add_argument('--extract-dir', type=Path, required=True)
     p.add_argument('--report', type=Path, required=True)
     p.add_argument('--source-commit', required=True)
+    p.add_argument('--compiled-source-commit')
     a = p.parse_args()
     src, out = a.source.resolve(), a.extract_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -146,8 +147,13 @@ def main():
     run(fwtool, '-i', out / 'metadata.json', a.image.resolve())
     meta = json.loads((out / 'metadata.json').read_text())
     require(meta.get('supported_devices') == [BOARD, 'default-string'], 'Wrong N100 / first-migration metadata')
-    require(meta.get('hkc_n100') == {'bios_family': 'BKHD1264NP124LV', 'nic_pci_id': '8086:125c',
-                                   'wan_pci': '0000:01:00.0'}, 'Missing dedicated hardware descriptor')
+    descriptor = meta.get('hkc_n100', {})
+    require(all(descriptor.get(key) == value for key, value in
+                {'bios_family': 'BKHD1264NP124LV', 'nic_pci_id': '8086:125c',
+                 'wan_pci': '0000:01:00.0'}.items()), 'Missing dedicated hardware descriptor')
+    if a.compiled_source_commit:
+        require(descriptor.get('compiled_source_commit') == a.compiled_source_commit and
+                descriptor.get('assembly_source_commit') == a.source_commit, 'Wrong assembly provenance')
     boot = out / 'boot.fat'
     grub = run('mtype', '-i', boot, '::/boot/grub/grub.cfg').decode()
     require('root=PARTUUID=' + info['root_partuuid'] in grub, 'GRUB root PARTUUID mismatch')
@@ -160,6 +166,13 @@ def main():
     pe = struct.unpack_from('<I', loader, 60)[0]
     require(loader[pe:pe + 4] == b'PE\0\0' and struct.unpack_from('<H', loader, pe + 4)[0] == 0x8664,
             'UEFI loader is not x86-64')
+    for canonical, alias in (('/boot/vmlinuz', '/vmlinuz'),
+                             ('/boot/grub/boot.img', '/grub/boot.img'),
+                             ('/boot/grub/core.img', '/grub/core.img')):
+        require(run('mtype', '-i', boot, '::' + canonical) == run('mtype', '-i', boot, '::' + alias),
+                'Legacy ESP path differs: ' + alias)
+    require(run('mtype', '-i', boot, '::/grub/grub.cfg') ==
+            (src / 'custom/hkc-n100-legacy-grub.cfg').read_bytes(), 'Legacy GRUB must chain to canonical config')
     root = out / 'root.squashfs'
     def cat(path):
         return run('unsquashfs', '-cat', root, path)
@@ -195,6 +208,8 @@ def main():
         elf = read_proxy_binary(root, path)
         require(len(elf) >= 20 and elf[:5] == b'\x7fELF\x02' and struct.unpack_from('<H', elf, 18)[0] == 62, 'Wrong CPU binary: ' + path)
     info.update({'source_commit': a.source_commit, 'firmware': a.image.name,
+                 'compiled_source_commit': a.compiled_source_commit or a.source_commit,
+                 'legacy_esp_paths_verified': True,
                  'sha256': sha(a.image), 'raw_image_sha256': sha(raw), 'squashfs_bytes_used': used,
                  'runtime_sha256': runtime, 'source_files_verified': list(pairs),
                  'boot_components_verified': True, 'x86_64_binaries_verified': list(binaries),

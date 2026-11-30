@@ -60,6 +60,11 @@ define Build/combined-hkc-n100
 		$@.boot/boot/grub/core.img
 	$(INSTALL_DIR) $@.boot/efi/boot
 	$(CP) $(STAGING_DIR_IMAGE)/grub2/bootx64.efi $@.boot/efi/boot/
+	# Retain the current ESP-root paths as well as standard UEFI/GRUB paths.
+	$(INSTALL_DIR) $@.boot/grub
+	$(CP) $(KDIR)/$(KERNEL_NAME) $@.boot/vmlinuz
+	$(CP) $@.boot/boot/grub/boot.img $@.boot/boot/grub/core.img $@.boot/grub/
+	$(CP) $(TOPDIR)/custom/hkc-n100-legacy-grub.cfg $@.boot/grub/grub.cfg
 	PADDING="1" SIGNATURE="$(IMG_PART_SIGNATURE)" \
 		GUID="$(IMG_PART_DISKGUID)" $(SCRIPT_DIR)/gen-hkc-n100-image.sh \
 		$@ \

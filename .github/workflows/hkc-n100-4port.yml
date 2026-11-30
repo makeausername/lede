@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   build:
+    if: "!contains(github.event.head_commit.message, '[assemble-only]')"
     name: Build N100 4-port candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 480

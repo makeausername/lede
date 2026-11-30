@@ -31,6 +31,11 @@ def main():
         root = Path(temporary) / 'root'
         subprocess.run(['unsquashfs', '-no-progress', '-d', str(root), str(args.rootfs)],
                        check=True, stdout=subprocess.DEVNULL)
+        # OpenWrt's absolute /var -> /tmp link must not resolve against the
+        # host while preparing the fixture outside chroot.
+        if (root / 'var').is_symlink():
+            (root / 'var').unlink()
+            (root / 'var').symlink_to('tmp')
         def write(path, content):
             p = root / path
             p.parent.mkdir(parents=True, exist_ok=True)

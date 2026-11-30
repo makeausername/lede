@@ -21,6 +21,8 @@ def main():
     p.add_argument('--disk', type=Path, required=True)
     p.add_argument('--report', type=Path, required=True)
     p.add_argument('--log', type=Path, required=True)
+    p.add_argument('--kernel', type=Path)
+    p.add_argument('--root-partuuid')
     a = p.parse_args()
     pair = next(((Path('/usr/share/OVMF') / code, Path('/usr/share/OVMF') / variables)
                  for code, variables in (('OVMF_CODE.fd', 'OVMF_VARS.fd'),
@@ -40,6 +42,10 @@ def main():
                    '-drive', f'if=pflash,format=raw,file={out / "vars.fd"}',
                    '-drive', f'if=none,format=qcow2,id=os,file={out / "test.qcow2"}',
                    '-device', 'nvme,drive=os,serial=HKC-N100-TEST', '-boot', 'order=c']
+        if a.kernel:
+            assert a.root_partuuid, 'EFI-stub kernel test needs the root PARTUUID'
+            command += ['-kernel', str(a.kernel.resolve()), '-append',
+                        'root=PARTUUID=' + a.root_partuuid + ' rootwait console=tty0 console=ttyS0,115200n8 noinitrd']
         proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)
         chunks = queue.Queue()
@@ -86,6 +92,7 @@ def main():
         result = {'uefi_nvme_boot_passed': True, 'serial_root_shell_reached': True,
                   'squashfs_and_writable_overlay_mounted': True,
                   'host_network_access': False, 'source_disk_modified': False,
+                  'boot_mode': 'EFI-stub kernel handover' if a.kernel else 'standard EFI fallback loader',
                   'tested_with': 'OVMF, QEMU q35/NVMe, disposable qcow2 backing the exact raw build image',
                   'limitations': ['This emulation does not validate physical N100/I226-V hardware or throughput.']}
         a.report.write_text(json.dumps(result, indent=2) + '\n')

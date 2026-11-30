@@ -1,0 +1,99 @@
+name: Assemble and qualify N100 web upgrade
+
+on:
+  push:
+    branches:
+      - codex/n100-4port
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  assemble:
+    if: contains(github.event.head_commit.message, '[assemble-only]')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      BUILD_RUN: '46393795362'
+      COMPILED_SHA: d1bcc136b977817479907e164acb00dfecc9fdfd
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirm compiled source provenance
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq .head_sha)" = "$COMPILED_SHA"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: UNVERIFIED-N100-BUILD-d1bcc136b977817479907e164acb00dfecc9fdfd
+          run-id: 46393795362
+          github-token: ${{ github.token }}
+          path: input
+
+      - name: Install image qualification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y squashfs-tools mtools dosfstools qemu-system-x86 ovmf
+
+      - name: Run regressions and assemble compatible ESP paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test-hkc-n100.py
+          mapfile -t images < <(find input -type f -name '*hkc_n100-squashfs-combined-efi.img.gz')
+          test "${#images[@]}" = 1
+          mkdir -p artifact
+          python3 scripts/assemble-hkc-n100-image.py --image "${images[0]}" \
+            --output artifact/HKC-N100-4PORT-sysupgrade.img.gz --work-dir work \
+            --compiled-source-commit "$COMPILED_SHA" --assembly-source-commit "$GITHUB_SHA" \
+            --report artifact/N100-ASSEMBLY.json
+
+      - name: Verify complete image and factory configuration
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-hkc-n100-image.py --image artifact/HKC-N100-4PORT-sysupgrade.img.gz \
+            --source . --extract-dir inspect --report artifact/N100-VERIFICATION.json \
+            --source-commit "$GITHUB_SHA" --compiled-source-commit "$COMPILED_SHA"
+          sudo python3 scripts/test-hkc-n100-factory.py --rootfs inspect/root.squashfs \
+            --source . --report artifact/N100-FACTORY-TEST.json
+
+      - name: Boot standard UEFI and EFI-stub kernel paths
+        run: |
+          set -euo pipefail
+          python3 scripts/test-hkc-n100-uefi.py --disk inspect/disk.img \
+            --report artifact/N100-UEFI-TEST.json --log artifact/N100-UEFI-BOOT.log
+          mtype -i inspect/boot.fat ::/vmlinuz > inspect/legacy-vmlinuz
+          root_uuid="$(python3 -c 'import json; print(json.load(open("artifact/N100-VERIFICATION.json"))["root_partuuid"])')"
+          python3 scripts/test-hkc-n100-uefi.py --disk inspect/disk.img \
+            --kernel inspect/legacy-vmlinuz --root-partuuid "$root_uuid" \
+            --report artifact/N100-EFI-STUB-TEST.json --log artifact/N100-EFI-STUB-BOOT.log
+
+      - name: Prepare exact deliverable
+        run: |
+          set -euo pipefail
+          cp docs/hkc-n100-4port.md artifact/
+          find input -type f \( -name '*hkc_n100*.manifest' -o -name '*.diffconfig' -o -name 'profiles.json' \) \
+            -exec cp {} artifact/ \;
+          mv artifact/profiles.json artifact/COMPILED-profiles.json
+          (cd artifact && sha256sum * > ARTIFACT-SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HKC-N100-4PORT-QUALIFIED-${{ github.sha }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Preserve qualification diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: N100-ASSEMBLY-DIAGNOSTICS-${{ github.sha }}
+          path: |
+            artifact/N100-*.json
+            artifact/N100-*.log
+          if-no-files-found: ignore
+          retention-days: 7
