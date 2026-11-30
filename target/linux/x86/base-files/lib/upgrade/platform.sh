@@ -4,6 +4,13 @@ platform_check_image() {
 	local diskdev partdev diff
 	[ "$#" -gt 1 ] && return 1
 
+	case "$(cat /tmp/sysinfo/board_name)" in
+		hkc-n100-4port)
+			REQUIRE_IMAGE_METADATA=1
+			fwtool_check_image "$1" || return 1
+			;;
+	esac
+
 	case "$(get_magic_word "$1")" in
 		eb48|eb63) ;;
 		*)
@@ -23,6 +30,19 @@ platform_check_image() {
 	get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b
 
 	get_partitions /tmp/image.bs image
+
+	# This appliance must retain its audited GPT partition geometry.
+	case "$(cat /tmp/sysinfo/board_name)" in
+		hkc-n100-4port)
+			for map in /tmp/partmap.bootdisk /tmp/partmap.image; do
+				if ! awk 'NR == 1 { if ($1 != 1 || $2 != 512 || $3 != 131072) exit 1 } NR == 2 { if ($1 != 2 || $2 != 132096 || $3 != 1835008) exit 1 } END { if (NR != 2) exit 1 }' "$map"; then
+					v "N100 partition layout differs; refusing automatic disk repartition."
+					rm -f /tmp/image.bs /tmp/partmap.bootdisk /tmp/partmap.image
+					return 1
+				fi
+			done
+			;;
+	esac
 
 	#compare tables
 	diff="$(grep -F -x -v -f /tmp/partmap.bootdisk /tmp/partmap.image)"

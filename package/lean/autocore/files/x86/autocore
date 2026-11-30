@@ -5,6 +5,10 @@ START=99
 
 start()
 {
+	# Use netifd packet steering and irqbalance on the dedicated N100.
+	case "$(cat /tmp/sysinfo/board_name 2>/dev/null)" in
+		hkc-n100-4port) return 0 ;;
+	esac
 	rfc=4096
 	cc=$(grep -c processor /proc/cpuinfo)
 	rsfe=$(echo $cc*$rfc | bc)

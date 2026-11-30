@@ -8,6 +8,13 @@
 board_config_update
 
 case "$(board_name)" in
+hkc-n100-4port)
+	ucidef_set_interfaces_lan_wan "eth1 eth2 eth3" "eth0"
+	ucidef_set_network_device_path eth0 'pci0000:00/0000:00:1c.0/0000:01:00.0'
+	ucidef_set_network_device_path eth1 'pci0000:00/0000:00:1c.3/0000:02:00.0'
+	ucidef_set_network_device_path eth2 'pci0000:00/0000:00:1c.6/0000:03:00.0'
+	ucidef_set_network_device_path eth3 'pci0000:00/0000:00:1d.0/0000:04:00.0'
+	;;
 brounion-r86s)
 	ucidef_set_interfaces_lan_wan "eth1 eth2" "eth0"
 	;;

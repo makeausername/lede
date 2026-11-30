@@ -52,6 +52,22 @@ define Build/combined
 		256
 endef
 
+define Build/combined-hkc-n100
+	$(CP) $(KDIR)/$(KERNEL_NAME) $@.boot/boot/vmlinuz
+	-$(CP) $(STAGING_DIR_ROOT)/boot/. $@.boot/boot/
+	$(CP) $(STAGING_DIR_IMAGE)/grub2/boot.img $@.boot/boot/grub/
+	$(CP) $(STAGING_DIR_IMAGE)/grub2/gpt-core.img \
+		$@.boot/boot/grub/core.img
+	$(INSTALL_DIR) $@.boot/efi/boot
+	$(CP) $(STAGING_DIR_IMAGE)/grub2/bootx64.efi $@.boot/efi/boot/
+	PADDING="1" SIGNATURE="$(IMG_PART_SIGNATURE)" \
+		GUID="$(IMG_PART_DISKGUID)" $(SCRIPT_DIR)/gen-hkc-n100-image.sh \
+		$@ \
+		$(CONFIG_TARGET_KERNEL_PARTSIZE) $@.boot \
+		$(CONFIG_TARGET_ROOTFS_PARTSIZE) $(IMAGE_ROOTFS) \
+		256
+endef
+
 define Build/grub-config
 	rm -fR $@.boot
 	$(INSTALL_DIR) $@.boot/boot/grub

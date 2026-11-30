@@ -8,6 +8,13 @@ sanitize_name_x86() {
 }
 
 do_sysinfo_x86() {
+	. /lib/functions/hkc-n100.sh
+	if hkc_n100_matches; then
+		mkdir -p /tmp/sysinfo
+		echo 'HKC N100 (4 x Intel I226-V)' > /tmp/sysinfo/model
+		echo 'hkc-n100-4port' > /tmp/sysinfo/board_name
+		return
+	fi
 	local vendor product file
 
 	for file in sys_vendor board_vendor; do
