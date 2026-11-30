@@ -272,6 +272,18 @@ jobs:
           set -o pipefail
           make -j"$(nproc)" || make -j1 V=s
 
+      - name: Preserve build output before acceptance tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: UNVERIFIED-N100-BUILD-${{ github.sha }}
+          path: |
+            bin/targets/x86/64/*hkc_n100-squashfs-combined-efi.img.gz
+            bin/targets/x86/64/*hkc_n100*.manifest
+            bin/targets/x86/64/profiles.json
+            hkc-n100-4port.diffconfig
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify firmware scope and package manifest
         shell: bash
         run: |
@@ -302,6 +314,8 @@ jobs:
             --extract-dir "$inspect_dir" --report "$target_dir/N100-VERIFICATION.json" \
             --source-commit "$GITHUB_SHA"
           sudo python3 scripts/test-hkc-n100-factory.py --rootfs "$inspect_dir/root.squashfs" --source . --report "$target_dir/N100-FACTORY-TEST.json"
+          python3 scripts/test-hkc-n100-uefi.py --disk "$inspect_dir/disk.img" \
+            --report "$target_dir/N100-UEFI-TEST.json" --log "$target_dir/N100-UEFI-BOOT.log"
           root_image="$inspect_dir/root.squashfs"
           test -n "$root_image"
 
@@ -388,7 +402,7 @@ jobs:
           target_dir='bin/targets/x86/64'
           cp "$target_dir"/*hkc_n100-squashfs-combined-efi.img.gz artifact/
           cp "$target_dir"/*hkc_n100*.manifest artifact/
-          cp "$target_dir"/profiles.json "$target_dir"/N100-VERIFICATION.json "$target_dir"/N100-FACTORY-TEST.json artifact/
+          cp "$target_dir"/profiles.json "$target_dir"/N100-VERIFICATION.json "$target_dir"/N100-FACTORY-TEST.json "$target_dir"/N100-UEFI-TEST.json "$target_dir"/N100-UEFI-BOOT.log artifact/
           cp hkc-n100-4port.diffconfig docs/hkc-n100-4port.md artifact/
           (cd artifact && sha256sum * > ARTIFACT-SHA256SUMS)
 
@@ -399,3 +413,14 @@ jobs:
           path: artifact/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Preserve acceptance diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: N100-ACCEPTANCE-DIAGNOSTICS-${{ github.sha }}
+          path: |
+            bin/targets/x86/64/N100-*.json
+            bin/targets/x86/64/N100-*.log
+          if-no-files-found: ignore
+          retention-days: 7
