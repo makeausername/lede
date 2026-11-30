@@ -40,7 +40,8 @@ def main():
             p = root / path
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(content)
-        for path in ('tmp/sysinfo', 'tmp/.uci', 'var/lock', 'proc/sys/kernel/random', 'dev'):
+        for path in ('tmp/sysinfo', 'tmp/.uci', 'var/lock', 'proc/sys/kernel/random',
+                     'proc/sys/net/ipv6', 'dev'):
             (root / path).mkdir(parents=True, exist_ok=True)
         for name, minor in (('null', 3), ('zero', 5), ('random', 8), ('urandom', 9)):
             p = root / 'dev' / name
