@@ -10,8 +10,8 @@ import subprocess
 import tarfile
 import zlib
 
-BOARD = "cudy,tr3000-v1-256mb"
-TAR_BOARD = "cudy_tr3000-v1-256mb"
+BOARD = "cudy,tr3000-256mb-v1"
+TAR_BOARD = "cudy_tr3000-256mb-v1"
 PARTITIONS = {
     "BL2": (0, 0x100000), "u-boot-env": (0x100000, 0x80000),
     "Factory": (0x180000, 0x200000), "bdinfo": (0x380000, 0x40000),
@@ -149,7 +149,7 @@ def verify_tar(image):
 
 def verify_metadata(metadata):
     require(metadata.get("compat_version", "1.0") == "1.0", "Legacy LuCI cannot upload minor-compat bump")
-    require(set(metadata["supported_devices"]) == {BOARD, "cudy,tr3000-256mb-v1", "R103"},
+    require(set(metadata["supported_devices"]) == {BOARD, "R103"},
             "Wrong supported-device list")
     version = metadata.get("version", {})
     require(version.get("target") == "mediatek/filogic", "Wrong metadata target")

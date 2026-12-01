@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for the legacy upload identity and immutable flash layout."""
+"""Regression checks for the Cudy transition upload and immutable flash layout."""
 import importlib.util
 import io
 from pathlib import Path
@@ -55,15 +55,16 @@ class TR3000Tests(unittest.TestCase):
             verify.verify_tree(make_fdt(partitions))
 
     def test_reject_wrong_board(self):
-        with self.assertRaises(ValueError):
-            verify.verify_tree(make_fdt(board="netcore,n60-pro"))
+        for board in ("netcore,n60-pro", "cudy,tr3000-v1", "cudy,tr3000-v1-256mb"):
+            with self.subTest(board=board), self.assertRaises(ValueError):
+                verify.verify_tree(make_fdt(board=board))
 
     def test_reject_truncated_dtb(self):
         with self.assertRaises(ValueError):
             verify.read_fdt(make_fdt()[:-1])
 
     def test_metadata_alias_and_legacy_compat(self):
-        metadata = {"supported_devices": [verify.BOARD, "cudy,tr3000-256mb-v1", "R103"],
+        metadata = {"supported_devices": [verify.BOARD, "R103"],
                     "version": {"target": "mediatek/filogic"}}
         verify.verify_metadata(metadata)
         for change in ({"compat_version": "1.1"}, {"supported_devices": ["cudy,tr3000-v1"]}):
@@ -71,7 +72,7 @@ class TR3000Tests(unittest.TestCase):
                 verify.verify_metadata({**metadata, **change})
 
     def test_reject_wrong_tar_directory_and_links(self):
-        for board, linked in (("cudy_tr3000-256mb-v1", False), (verify.TAR_BOARD, True)):
+        for board, linked in (("cudy_tr3000-v1-256mb", False), (verify.TAR_BOARD, True)):
             with self.subTest(board=board, linked=linked), tempfile.TemporaryDirectory() as directory:
                 image = Path(directory) / "image.bin"
                 with tarfile.open(image, "w") as archive:
@@ -92,10 +93,10 @@ class TR3000Tests(unittest.TestCase):
     def test_profile_and_network_scope(self):
         config = (ROOT / "configs/hkc-cudy-tr3000-256mb.config").read_text()
         devices = [line for line in config.splitlines() if line.startswith("CONFIG_TARGET_") and "_DEVICE_" in line and line.endswith("=y")]
-        self.assertEqual(devices, ["CONFIG_TARGET_mediatek_filogic_DEVICE_cudy_tr3000-v1-256mb=y"])
+        self.assertEqual(devices, ["CONFIG_TARGET_mediatek_filogic_DEVICE_cudy_tr3000-256mb-v1=y"])
         self.assertIn('CONFIG_TARGET_PREINIT_IP="192.168.8.1"', config)
         preinit = (ROOT / "target/linux/mediatek/base-files/lib/preinit/05_set_preinit_iface").read_text()
-        block = preinit.split("cudy,tr3000-v1-256mb)")[1].split(";;")[0]
+        block = preinit.split("cudy,tr3000-256mb-v1|")[1].split(";;")[0]
         self.assertIn("ifname=eth1", block)
 
 

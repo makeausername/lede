@@ -2,6 +2,7 @@ set_preinit_iface() {
 	ip link set eth0 up
 
 	case $(board_name) in
+	cudy,tr3000-256mb-v1|\
 	cudy,tr3000-v1-256mb)
 		ip link set eth1 up
 		ifname=eth1
